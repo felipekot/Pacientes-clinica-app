@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Controle Clínica</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: -apple-system;
+background:#F0E0D0;
+margin:0;
+padding:20px;
+color:#3a2e2a;
+}
+
+.card{
+background:#E0D0C0;
+padding:15px;
+border-radius:14px;
+margin-bottom:12px;
+}
+
+button{
+background:#C0A090;
+border:none;
+padding:10px 16px;
+border-radius:10px;
+color:white;
+font-size:16px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:6px;
+margin-bottom:10px;
+border-radius:8px;
+border:none;
+}
+
+h2{
+margin-top:0;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Pacientes</h2>
+
+<div id="patients"></div>
+
+<div class="card">
+<input id="name" placeholder="Nome">
+<input id="height" placeholder="Altura cm">
+<button onclick="addPatient()">Adicionar</button>
+</div>
+
+<hr>
+
+<div id="detail"></div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("clinicData") || "[]");
+
+function save(){
+localStorage.setItem("clinicData",JSON.stringify(data));
+render();
+}
+
+function addPatient(){
+data.push({
+name:name.value,
+height:parseFloat(height.value),
+records:[]
+});
+name.value="";
+height.value="";
+save();
+}
+
+function render(){
+let html="";
+data.forEach((p,i)=>{
+html+=`<div class="card">
+<b>${p.name}</b>
+<br>
+<button onclick="openPatient(${i})">Abrir</button>
+</div>`;
+});
+patients.innerHTML=html;
+}
+
+function openPatient(i){
+let p=data[i];
+
+let form=`
+<div class="card">
+<h3>${p.name}</h3>
+
+<input id="w" placeholder="Peso kg">
+<select id="dose">
+<option>2.5</option>
+<option>5</option>
+<option>7.5</option>
+<option>10</option>
+<option>12.5</option>
+<option>15</option>
+</select>
+
+<button onclick="addRecord(${i})">Registrar</button>
+<canvas id="chart"></canvas>
+<div id="stats"></div>
+</div>
+`;
+
+detail.innerHTML=form;
+
+drawChart(p);
+}
+
+function addRecord(i){
+data[i].records.push({
+date:Date.now(),
+weight:parseFloat(w.value),
+dose:parseFloat(dose.value)
+});
+save();
+openPatient(i);
+}
+
+function drawChart(p){
+
+if(p.records.length==0)return;
+
+let labels=p.records.map(r=>new Date(r.date).toLocaleDateString());
+let weights=p.records.map(r=>r.weight);
+
+let first=weights[0];
+let last=weights[weights.length-1];
+
+let loss=(first-last).toFixed(1);
+
+let days=(p.records[p.records.length-1].date - p.records[0].date)/86400000;
+let weekly=(loss/(days/7)).toFixed(2);
+
+let bmi=(last/((p.height/100)**2)).toFixed(1);
+
+stats.innerHTML=`
+Perda total: ${loss} kg<br>
+Ritmo semanal: ${weekly} kg/sem<br>
+IMC: ${bmi}
+`;
+
+new Chart(chart,{
+type:'line',
+data:{
+labels:labels,
+datasets:[{data:weights}]
+}
+});
+}
+
+render();
+
+</script>
+
+</body>
+</html>
